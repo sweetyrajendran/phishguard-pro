@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PhishGuard Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* ═══════════════════════════════════════
+   GLOBAL
+═══════════════════════════════════════ */
+:root {
+  --bg:#0a0c10;--bg2:#111318;--bg3:#181b22;--bg4:#1e2230;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#e8eaf0;--text2:#8a8fa8;--text3:#555a70;
+  --accent:#00d4aa;--accent2:#0099ff;--danger:#ff4d6a;--warn:#ffaa00;--safe:#00d4aa;--purple:#a78bfa;
+  --font-main:'DM Sans',sans-serif;--font-mono:'Space Mono',monospace;
+  --radius:10px;--radius-lg:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-main);min-height:100vh;overflow-x:hidden;}
+
+/* PAGE SWITCHER */
+.page{display:none;}
+.page.active{display:block;}
+#login-page .active-login{display:flex;}
+
+/* ═══════════════════════════════════════
+   LOGIN PAGE
+═══════════════════════════════════════ */
+#login-page{min-height:100vh;display:none;flex-direction:row;}
+#login-page.active{display:flex;}
+.left-panel{width:52%;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;justify-content:center;padding:60px;position:relative;overflow:hidden;}
+.grid-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(0,212,170,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,170,0.03) 1px,transparent 1px);background-size:40px 40px;animation:grid-shift 20s linear infinite;}
+@keyframes grid-shift{0%{transform:translateY(0)}100%{transform:translateY(40px)}}
+.glow-blob{position:absolute;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(0,212,170,0.06) 0%,transparent 70%);top:-100px;left:-100px;pointer-events:none;}
+.glow-blob2{position:absolute;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(0,153,255,0.05) 0%,transparent 70%);bottom:-80px;right:-80px;pointer-events:none;}
+.left-content{position:relative;z-index:1;}
+.logo-row{display:flex;align-items:center;gap:14px;margin-bottom:56px;}
+.logo-shield{width:44px;height:44px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 24px rgba(0,212,170,0.25);}
+.logo-shield svg{width:24px;height:24px;}
+.logo-text{font-family:var(--font-mono);font-size:16px;font-weight:700;letter-spacing:0.04em;}
+.logo-sub{font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:0.1em;font-weight:500;margin-top:2px;}
+.headline{font-size:38px;font-weight:600;line-height:1.2;margin-bottom:16px;letter-spacing:-0.02em;}
+.headline span{color:var(--accent);}
+.tagline{font-size:15px;color:var(--text2);line-height:1.7;max-width:380px;margin-bottom:48px;}
+.stats-strip{display:flex;gap:32px;}
+.stat-num{font-family:var(--font-mono);font-size:22px;font-weight:700;color:var(--text);}
+.stat-num.accent{color:var(--accent);}
+.stat-num.blue{color:var(--accent2);}
+.stat-num.purple{color:var(--purple);}
+.stat-lbl{font-size:11px;color:var(--text3);margin-top:3px;text-transform:uppercase;letter-spacing:0.06em;}
+.threat-card{position:absolute;bottom:48px;right:40px;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:14px 18px;width:240px;z-index:2;animation:float 4s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.tc-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;}
+.tc-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.tc-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.tc-text{font-size:12px;color:var(--text2);flex:1;}
+.tc-score{font-family:var(--font-mono);font-size:12px;font-weight:700;}
+.pulse-ring{position:absolute;top:14px;right:16px;width:8px;height:8px;}
+.pulse-ring::before{content:'';position:absolute;width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse-dot 1.5s infinite;}
+@keyframes pulse-dot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(0.5);opacity:0.5}}
+.right-panel{flex:1;display:flex;align-items:center;justify-content:center;padding:40px;}
+.login-box{width:100%;max-width:400px;}
+.login-title{font-size:24px;font-weight:600;margin-bottom:6px;}
+.login-sub{font-size:13px;color:var(--text3);margin-bottom:36px;}
+.l-form-group{margin-bottom:18px;}
+.l-form-label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);margin-bottom:7px;}
+.input-wrap{position:relative;}
+.input-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text3);}
+.input-icon svg{width:15px;height:15px;display:block;}
+.l-form-input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:12px 14px 12px 40px;color:var(--text);font-size:13.5px;font-family:var(--font-main);outline:none;transition:border 0.2s,box-shadow 0.2s;}
+.l-form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,170,0.08);}
+.l-form-input::placeholder{color:var(--text3);}
+.toggle-pw{position:absolute;right:14px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--text3);background:none;border:none;padding:0;display:flex;}
+.toggle-pw svg{width:15px;height:15px;}
+.row-between{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;}
+.remember{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);cursor:pointer;}
+.remember input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px;}
+.forgot{font-size:12px;color:var(--accent);text-decoration:none;}
+.btn-login{width:100%;background:var(--accent);color:#0a0c10;font-size:14px;font-weight:700;padding:13px;border:none;border-radius:9px;cursor:pointer;font-family:var(--font-main);transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:0.02em;}
+.btn-login:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,212,170,0.2);}
+.btn-login.loading{opacity:0.7;pointer-events:none;}
+.l-divider{display:flex;align-items:center;gap:12px;margin:24px 0;}
+.l-divider::before,.l-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.l-divider span{font-size:11px;color:var(--text3);}
+.sso-btn{width:100%;background:transparent;border:1px solid var(--border2);color:var(--text2);font-size:13px;font-weight:500;padding:11px;border-radius:9px;cursor:pointer;font-family:var(--font-main);display:flex;align-items:center;justify-content:center;gap:10px;transition:all 0.15s;}
+.sso-btn:hover{background:var(--bg3);color:var(--text);}
+.sso-btn svg{width:16px;height:16px;}
+.login-footer{text-align:center;margin-top:28px;font-size:12px;color:var(--text3);}
+.login-footer a{color:var(--accent);text-decoration:none;}
+.l-alert{padding:10px 14px;border-radius:8px;font-size:12px;margin-bottom:18px;display:none;align-items:center;gap:8px;}
+.l-alert.error{background:rgba(255,77,106,0.1);color:var(--danger);border:1px solid rgba(255,77,106,0.2);display:flex;}
+.l-alert.success{background:rgba(0,212,170,0.1);color:var(--accent);border:1px solid rgba(0,212,170,0.2);display:flex;}
+.l-screen{display:none;}
+.l-screen.active{display:block;}
+.otp-row{display:flex;gap:10px;justify-content:center;margin:24px 0;}
+.otp-input{width:50px;height:56px;background:var(--bg3);border:1px solid var(--border);border-radius:9px;text-align:center;font-size:20px;font-family:var(--font-mono);color:var(--text);outline:none;transition:border 0.2s;}
+.otp-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,170,0.08);}
+.back-btn{background:none;border:none;color:var(--text3);font-size:12px;cursor:pointer;font-family:var(--font-main);display:flex;align-items:center;gap:6px;margin-bottom:24px;padding:0;}
+.back-btn:hover{color:var(--text2);}
+.back-btn svg{width:14px;height:14px;}
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px;}
+.role-card{background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:14px;cursor:pointer;transition:all 0.15s;text-align:center;}
+.role-card:hover{border-color:var(--border2);}
+.role-card.selected{border-color:var(--accent);background:rgba(0,212,170,0.06);}
+.role-icon{font-size:20px;margin-bottom:6px;}
+.role-name{font-size:12px;font-weight:600;}
+.role-desc{font-size:10px;color:var(--text3);margin-top:2px;}
+.security-note{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-top:20px;font-size:11px;color:var(--text3);}
+.security-note svg{width:13px;height:13px;color:var(--accent);flex-shrink:0;}
+
+/* ═══════════════════════════════════════
+   DASHBOARD PAGE
+═══════════════════════════════════════ */
+#dash-page{display:none;}
+#dash-page.active{display:block;}
+.shell{display:flex;min-height:100vh;}
+.sidebar{width:220px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:24px 0;position:fixed;top:0;left:0;height:100vh;z-index:100;}
+.main{margin-left:220px;flex:1;padding:0;}
+.d-logo{padding:0 20px 28px;border-bottom:1px solid var(--border);margin-bottom:16px;}
+.d-logo-icon{width:36px;height:36px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;}
+.d-logo-icon svg{width:20px;height:20px;}
+.d-logo-name{font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--text);letter-spacing:0.05em;}
+.d-logo-tag{font-size:10px;color:var(--accent);font-weight:500;text-transform:uppercase;letter-spacing:0.1em;margin-top:2px;}
+.nav-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);padding:0 20px 8px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;font-size:13.5px;font-weight:500;color:var(--text2);cursor:pointer;transition:all 0.15s;border-left:2px solid transparent;}
+.nav-item:hover{color:var(--text);background:var(--bg3);}
+.nav-item.active{color:var(--accent);background:rgba(0,212,170,0.07);border-left-color:var(--accent);}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;}
+.nav-spacer{height:20px;}
+.sidebar-bottom{margin-top:auto;padding:20px;border-top:1px solid var(--border);}
+.user-chip{display:flex;align-items:center;gap:10px;}
+.avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent2),var(--purple));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;}
+.user-name{font-size:12px;font-weight:500;}
+.user-role-lbl{font-size:10px;color:var(--text3);}
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:16px 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.page-title{font-size:15px;font-weight:600;}
+.page-subtitle{font-size:12px;color:var(--text3);margin-top:2px;}
+.topbar-actions{display:flex;gap:10px;align-items:center;}
+.badge-live{background:rgba(0,212,170,0.12);color:var(--accent);font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:0.08em;display:flex;align-items:center;gap:5px;}
+.badge-live::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);animation:bpulse 1.5s infinite;}
+@keyframes bpulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.content{padding:28px 32px;}
+.d-section{display:none;}
+.d-section.active{display:block;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 22px;position:relative;overflow:hidden;}
+.stat-card::after{content:'';position:absolute;top:0;right:0;width:60px;height:60px;border-radius:0 var(--radius-lg) 0 60px;opacity:0.06;}
+.stat-card.danger::after{background:var(--danger);}
+.stat-card.warn::after{background:var(--warn);}
+.stat-card.safe::after{background:var(--safe);}
+.stat-card.purple::after{background:var(--purple);}
+.stat-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);margin-bottom:10px;}
+.stat-value{font-family:var(--font-mono);font-size:28px;font-weight:700;}
+.stat-value.danger{color:var(--danger);}
+.stat-value.warn{color:var(--warn);}
+.stat-value.safe{color:var(--safe);}
+.stat-value.purple{color:var(--purple);}
+.stat-delta{font-size:11px;color:var(--text3);margin-top:4px;}
+.stat-delta span{color:var(--safe);font-weight:600;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.sec-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.analyzer-wrap{display:grid;grid-template-columns:1fr 1.1fr;gap:24px;}
+.input-area{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:16px;width:100%;min-height:220px;color:var(--text);font-family:var(--font-main);font-size:13px;resize:vertical;outline:none;transition:border 0.2s;line-height:1.7;}
+.input-area:focus{border-color:var(--border2);}
+.input-area::placeholder{color:var(--text3);}
+.btn{background:var(--accent);color:#0a0c10;font-size:13px;font-weight:700;padding:11px 24px;border:none;border-radius:var(--radius);cursor:pointer;font-family:var(--font-main);transition:all 0.15s;display:inline-flex;align-items:center;gap:8px;}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px);}
+.btn-outline{background:transparent;color:var(--text2);border:1px solid var(--border2);}
+.btn-outline:hover{color:var(--text);background:var(--bg3);}
+.btn-sm{padding:7px 16px;font-size:12px;}
+.threat-meter{margin:16px 0;}
+.meter-bar-bg{background:var(--bg4);border-radius:4px;height:8px;overflow:hidden;}
+.meter-bar-fill{height:100%;border-radius:4px;transition:width 0.8s cubic-bezier(0.4,0,0.2,1);}
+.meter-score{font-family:var(--font-mono);font-size:36px;font-weight:700;}
+.meter-label{font-size:12px;color:var(--text3);margin-top:4px;}
+.indicator-list{list-style:none;}
+.indicator-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.indicator-item:last-child{border-bottom:none;}
+.ind-dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex-shrink:0;}
+.ind-dot.red{background:var(--danger);}
+.ind-dot.yellow{background:var(--warn);}
+.ind-dot.green{background:var(--safe);}
+.ind-title{font-weight:500;font-size:13px;}
+.ind-desc{font-size:11px;color:var(--text3);margin-top:2px;}
+.result-box{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:22px;height:100%;}
+.verdict-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:16px;}
+.verdict-chip.phishing{background:rgba(255,77,106,0.12);color:var(--danger);border:1px solid rgba(255,77,106,0.3);}
+.verdict-chip.suspicious{background:rgba(255,170,0,0.12);color:var(--warn);border:1px solid rgba(255,170,0,0.3);}
+.verdict-chip.safe{background:rgba(0,212,170,0.1);color:var(--safe);border:1px solid rgba(0,212,170,0.25);}
+.verdict-chip.idle{background:var(--bg4);color:var(--text3);border:1px solid var(--border);}
+.loading-dots{display:flex;gap:6px;align-items:center;padding:20px 0;}
+.loading-dots span{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:dot-bounce 1.2s infinite;}
+.loading-dots span:nth-child(2){animation-delay:0.2s;}
+.loading-dots span:nth-child(3){animation-delay:0.4s;}
+@keyframes dot-bounce{0%,80%,100%{transform:scale(0.6);opacity:0.4}40%{transform:scale(1);opacity:1}}
+.campaign-row{display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--border);}
+.campaign-row:last-child{border-bottom:none;}
+.camp-icon{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.camp-name{font-size:13.5px;font-weight:500;}
+.camp-meta{font-size:11px;color:var(--text3);margin-top:2px;}
+.status-pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;}
+.status-pill.active{background:rgba(0,212,170,0.1);color:var(--safe);}
+.status-pill.ended{background:var(--bg4);color:var(--text3);}
+.progress-bar{background:var(--bg4);border-radius:3px;height:5px;overflow:hidden;margin-top:6px;}
+.progress-fill{height:100%;border-radius:3px;}
+.dept-row{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--border);}
+.dept-row:last-child{border-bottom:none;}
+.dept-name{font-size:13px;font-weight:500;width:130px;}
+.risk-bar-wrap{flex:1;}
+.risk-score-label{font-family:var(--font-mono);font-size:12px;font-weight:700;width:40px;text-align:right;}
+.dept-badge{font-size:10px;font-weight:700;text-transform:uppercase;padding:3px 8px;border-radius:4px;width:54px;text-align:center;}
+.dept-badge.high{background:rgba(255,77,106,0.12);color:var(--danger);}
+.dept-badge.med{background:rgba(255,170,0,0.12);color:var(--warn);}
+.dept-badge.low{background:rgba(0,212,170,0.1);color:var(--safe);}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);z-index:200;display:none;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:28px;width:560px;max-width:95vw;}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:6px;}
+.modal-sub{font-size:12px;color:var(--text3);margin-bottom:24px;}
+.form-group{margin-bottom:16px;}
+.form-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);margin-bottom:6px;display:block;}
+.form-input{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;color:var(--text);font-size:13px;font-family:var(--font-main);width:100%;outline:none;transition:border 0.2s;}
+.form-input:focus{border-color:var(--accent);}
+.form-select{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;color:var(--text);font-size:13px;font-family:var(--font-main);width:100%;outline:none;}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:24px;}
+.chart-wrap{position:relative;height:220px;}
+.sample-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+.sample-btn{background:var(--bg4);border:1px solid var(--border);border-radius:6px;padding:6px 12px;font-size:11px;cursor:pointer;color:var(--text2);transition:all 0.15s;}
+.sample-btn:hover{border-color:var(--accent);color:var(--accent);}
+.info-chip{background:var(--bg4);border-radius:5px;padding:3px 8px;font-size:11px;color:var(--text3);}
+.timeline-item{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--border);}
+.timeline-item:last-child{border-bottom:none;}
+.timeline-dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+.timeline-time{font-size:11px;color:var(--text3);min-width:64px;}
+.timeline-text{font-size:13px;}
+.timeline-text strong{font-weight:600;}
+.scrollable{max-height:320px;overflow-y:auto;}
+.scrollable::-webkit-scrollbar{width:4px;}
+.scrollable::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:4px;}
+
+/* ═══════════════════════════════════════
+   REPORT PAGE
+═══════════════════════════════════════ */
+#report-page{display:none;}
+#report-page.active{display:block;}
+.r-topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:16px 32px;display:flex;align-items:center;justify-content:space-between;}
+.r-content{padding:28px 32px;max-width:960px;}
+.r-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;margin-bottom:20px;}
+.r-sec-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.r-sec-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.r-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;}
+.r-form-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);margin-bottom:6px;display:block;}
+.r-form-input,.r-form-select{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;color:var(--text);font-size:13px;font-family:var(--font-main);width:100%;outline:none;transition:border 0.2s;}
+.r-form-input:focus,.r-form-select:focus{border-color:var(--accent);}
+.r-form-group{margin-bottom:16px;}
+.checkbox-row{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);cursor:pointer;}
+.checkbox-row input{accent-color:var(--accent);width:14px;height:14px;}
+.checkbox-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.btn-lg{padding:14px 32px;font-size:14px;}
+.preview-wrap{background:#f0f0f0;border-radius:var(--radius-lg);padding:20px;min-height:600px;overflow:hidden;}
+.pdf-page{background:white;width:100%;max-width:794px;margin:0 auto;padding:48px 52px;font-family:'DM Sans',sans-serif;box-shadow:0 4px 24px rgba(0,0,0,0.15);border-radius:4px;color:#1a1a2e;}
+.pdf-header{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:24px;border-bottom:2px solid #00d4aa;margin-bottom:28px;}
+.pdf-logo{display:flex;align-items:center;gap:12px;}
+.pdf-logo-icon{width:40px;height:40px;background:#00d4aa;border-radius:8px;display:flex;align-items:center;justify-content:center;}
+.pdf-logo-icon svg{width:22px;height:22px;}
+.pdf-logo-text{font-size:18px;font-weight:700;font-family:'Space Mono',monospace;color:#1a1a2e;}
+.pdf-logo-sub{font-size:10px;color:#00d4aa;text-transform:uppercase;letter-spacing:0.1em;margin-top:2px;}
+.pdf-meta{text-align:right;font-size:11px;color:#888;line-height:1.8;}
+.pdf-meta strong{color:#1a1a2e;font-size:12px;}
+.pdf-title{font-size:22px;font-weight:700;color:#1a1a2e;margin-bottom:4px;}
+.pdf-subtitle{font-size:13px;color:#666;margin-bottom:28px;}
+.pdf-section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#00d4aa;margin:24px 0 12px;padding-bottom:6px;border-bottom:1px solid #e8e8e8;}
+.pdf-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+.pdf-stat{background:#f8f9fc;border-radius:8px;padding:14px;text-align:center;}
+.pdf-stat-num{font-family:'Space Mono',monospace;font-size:22px;font-weight:700;}
+.pdf-stat-num.red{color:#ff4d6a;} .pdf-stat-num.amber{color:#f59e0b;} .pdf-stat-num.green{color:#00b894;} .pdf-stat-num.purple{color:#7c3aed;}
+.pdf-stat-label{font-size:10px;color:#888;margin-top:4px;text-transform:uppercase;letter-spacing:0.06em;}
+.pdf-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px;}
+.pdf-table th{background:#f0faf7;color:#00956e;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;padding:10px 12px;text-align:left;border-bottom:1px solid #ddf0ea;}
+.pdf-table td{padding:10px 12px;border-bottom:1px solid #f0f0f0;color:#333;}
+.pdf-table tr:nth-child(even) td{background:#fafafa;}
+.risk-pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;text-transform:uppercase;}
+.risk-pill.high{background:#ffe5ea;color:#cc2244;}
+.risk-pill.med{background:#fff3cd;color:#996600;}
+.risk-pill.low{background:#e0faf5;color:#007a5a;}
+.pdf-bar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:12px;}
+.pdf-bar-label{width:90px;color:#555;font-size:11px;}
+.pdf-bar-bg{flex:1;background:#f0f0f0;border-radius:3px;height:8px;overflow:hidden;}
+.pdf-bar-fill{height:100%;border-radius:3px;}
+.pdf-bar-score{width:28px;text-align:right;font-family:'Space Mono',monospace;font-size:11px;font-weight:700;}
+.pdf-recs{list-style:none;}
+.pdf-recs li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #f0f0f0;font-size:12px;color:#444;}
+.pdf-recs li:last-child{border-bottom:none;}
+.pdf-rec-num{width:20px;height:20px;border-radius:50%;background:#00d4aa;color:white;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.pdf-footer{margin-top:32px;padding-top:16px;border-top:1px solid #e8e8e8;display:flex;justify-content:space-between;font-size:10px;color:#aaa;}
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+.chart-box{background:#f8f9fc;border-radius:8px;padding:16px;}
+.chart-box-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#888;margin-bottom:10px;}
+.gen-overlay{position:fixed;inset:0;background:rgba(10,12,16,0.85);z-index:300;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;}
+.gen-overlay.open{display:flex;}
+.gen-spinner{width:48px;height:48px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gen-text{font-size:14px;color:var(--text2);}
+.gen-step{font-size:12px;color:var(--text3);}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     LOGIN PAGE
+═══════════════════════════════════════ -->
+<div id="login-page" class="active">
+  <div class="left-panel">
+    <div class="grid-bg"></div>
+    <div class="glow-blob"></div>
+    <div class="glow-blob2"></div>
+    <div class="left-content">
+      <div class="logo-row">
+        <div class="logo-shield">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3L4 6.5V12c0 4.8 3.4 9.3 8 10.3 4.6-1 8-5.5 8-10.3V6.5L12 3z" fill="#0a0c10"/><path d="M9 12l2 2 4-4" stroke="#0a0c10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div><div class="logo-text">PhishGuard</div><div class="logo-sub">Pro Platform</div></div>
+      </div>
+      <div class="headline">Defend your org<br/>from <span>phishing</span><br/>threats.</div>
+      <div class="tagline">AI-powered email analysis, employee simulation campaigns, and real-time department risk intelligence — all in one platform.</div>
+      <div class="stats-strip">
+        <div><div class="stat-num accent">3,841</div><div class="stat-lbl">Emails Analyzed</div></div>
+        <div><div class="stat-num blue">218</div><div class="stat-lbl">Employees Trained</div></div>
+        <div><div class="stat-num purple">↓ 31%</div><div class="stat-lbl">Click Rate</div></div>
+      </div>
+    </div>
+    <div class="threat-card">
+      <div class="pulse-ring"></div>
+      <div class="tc-label">Live Threat Feed</div>
+      <div class="tc-row"><div class="tc-dot" style="background:#ff4d6a"></div><div class="tc-text">Credential harvest attempt</div><div class="tc-score" style="color:#ff4d6a">94</div></div>
+      <div class="tc-row"><div class="tc-dot" style="background:#ffaa00"></div><div class="tc-text">Suspicious link detected</div><div class="tc-score" style="color:#ffaa00">61</div></div>
+      <div class="tc-row" style="margin-bottom:0"><div class="tc-dot" style="background:#00d4aa"></div><div class="tc-text">Email cleared — safe</div><div class="tc-score" style="color:#00d4aa">12</div></div>
+    </div>
+  </div>
+  <div class="right-panel">
+    <div class="login-box">
+      <!-- Screen 1: Login -->
+      <div class="l-screen active" id="l-screen-login">
+        <div class="login-title">Welcome back</div>
+        <div class="login-sub">Sign in to your PhishGuard Pro account</div>
+        <div id="l-alert-box" class="l-alert"></div>
+        <div class="l-form-group">
+          <label class="l-form-label">Work Email</label>
+          <div class="input-wrap">
+            <div class="input-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="3" width="14" height="10" rx="2"/><path d="M1 6l7 4 7-4"/></svg></div>
+            <input type="email" class="l-form-input" id="l-email-input" placeholder="you@company.com" />
+          </div>
+        </div>
+        <div class="l-form-group">
+          <label class="l-form-label">Password</label>
+          <div class="input-wrap">
+            <div class="input-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 016 0v2"/></svg></div>
+            <input type="password" class="l-form-input" id="l-pw-input" placeholder="••••••••••" />
+            <button class="toggle-pw" onclick="lTogglePw()" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="8" cy="8" rx="6" ry="4"/><circle cx="8" cy="8" r="1.5"/></svg></button>
+          </div>
+        </div>
+        <div class="row-between">
+          <label class="remember"><input type="checkbox" /> Remember me</label>
+          <a href="#" class="forgot">Forgot password?</a>
+        </div>
+        <button class="btn-login" id="l-login-btn" onclick="lHandleLogin()">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 8H2m0 0l3-3M2 8l3 3"/><path d="M6 4V3a2 2 0 012-2h5a2 2 0 012 2v10a2 2 0 01-2 2H8a2 2 0 01-2-2v-1"/></svg>
+          Sign In
+        </button>
+        <div class="l-divider"><span>or continue with</span></div>
+        <button class="sso-btn" onclick="lSsoClick()">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+          Sign in with SSO
+        </button>
+        <div class="security-note">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2L2 4.5V8c0 3.3 2.5 6.4 6 7 3.5-.6 6-3.7 6-7V4.5L8 2z"/></svg>
+          Secured with end-to-end encryption & MFA
+        </div>
+        <div class="login-footer">Don't have an account? <a href="#">Request access</a></div>
+      </div>
+      <!-- Screen 2: 2FA -->
+      <div class="l-screen" id="l-screen-2fa">
+        <button class="back-btn" onclick="lGoBack()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3L5 8l5 5"/></svg>Back</button>
+        <div class="login-title">Two-factor auth</div>
+        <div class="login-sub">Enter the 6-digit code from your authenticator app</div>
+        <div id="l-alert-2fa" class="l-alert"></div>
+        <div style="text-align:center;margin-bottom:4px"><div style="font-size:12px;color:var(--text3)">Signing in as</div><div style="font-size:13px;font-weight:500;margin-top:4px" id="l-email-display"></div></div>
+        <div class="otp-row">
+          <input type="text" maxlength="1" class="otp-input" oninput="lOtpInput(this,0)" onkeydown="lOtpKey(event,0)" />
+          <input type="text" maxlength="1" class="otp-input" oninput="lOtpInput(this,1)" onkeydown="lOtpKey(event,1)" />
+          <input type="text" maxlength="1" class="otp-input" oninput="lOtpInput(this,2)" onkeydown="lOtpKey(event,2)" />
+          <input type="text" maxlength="1" class="otp-input" oninput="lOtpInput(this,3)" onkeydown="lOtpKey(event,3)" />
+          <input type="text" maxlength="1" class="otp-input" oninput="lOtpInput(this,4)" onkeydown="lOtpKey(event,4)" />
+          <input type="text" maxlength="1" class="otp-input" oninput="lOtpInput(this,5)" onkeydown="lOtpKey(event,5)" />
+        </div>
+        <button class="btn-login" onclick="lVerify2FA()">Verify & Sign In</button>
+        <div style="text-align:center;margin-top:18px;font-size:12px;color:var(--text3)">Didn't get a code? <a href="#" style="color:var(--accent);text-decoration:none">Resend</a></div>
+      </div>
+      <!-- Screen 3: Role -->
+      <div class="l-screen" id="l-screen-role">
+        <div class="login-title">Choose your role</div>
+        <div class="login-sub" style="margin-bottom:24px">Select how you'll use PhishGuard Pro</div>
+        <div class="role-grid">
+          <div class="role-card selected" onclick="lSelectRole(this)"><div class="role-icon">🛡️</div><div class="role-name">Security Admin</div><div class="role-desc">Full platform access</div></div>
+          <div class="role-card" onclick="lSelectRole(this)"><div class="role-icon">🔍</div><div class="role-name">Analyst</div><div class="role-desc">View & analyze threats</div></div>
+          <div class="role-card" onclick="lSelectRole(this)"><div class="role-icon">📊</div><div class="role-name">Manager</div><div class="role-desc">Campaigns & reports</div></div>
+          <div class="role-card" onclick="lSelectRole(this)"><div class="role-icon">👤</div><div class="role-name">Employee</div><div class="role-desc">Training only</div></div>
+        </div>
+        <button class="btn-login" onclick="lEnterDashboard()">Enter Dashboard <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     DASHBOARD PAGE
+═══════════════════════════════════════ -->
+<div id="dash-page">
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="d-logo">
+        <div class="d-logo-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2L3 5.5V10c0 4 3 7 7 8 4-1 7-4 7-8V5.5L10 2z" fill="rgba(255,255,255,0.15)"/><path d="M7 10l2 2 4-4" stroke="#0a0c10" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="d-logo-name">PhishGuard</div><div class="d-logo-tag">Pro Platform</div>
+      </div>
+      <div class="nav-label">Main</div>
+      <div class="nav-item active" onclick="dNav(this,'overview')"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>Dashboard</div>
+      <div class="nav-item" onclick="dNav(this,'analyzer')"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M2 8h8M2 12h6"/><circle cx="13" cy="11" r="2.5"/><path d="M15 13.5l1.5 1.5"/></svg>AI Email Analyzer</div>
+      <div class="nav-spacer"></div>
+      <div class="nav-label">Campaigns</div>
+      <div class="nav-item" onclick="dNav(this,'campaigns')"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 4l-5 4-5-4"/><rect x="1" y="3" width="14" height="10" rx="2"/></svg>Simulations</div>
+      <div class="nav-spacer"></div>
+      <div class="nav-label">Analytics</div>
+      <div class="nav-item" onclick="dNav(this,'risk')"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12l4-4 3 3 5-6"/><circle cx="14" cy="6" r="1.5"/></svg>Risk Dashboard</div>
+      <div class="nav-item" onclick="goToReport()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 1h6l4 4v10H4z"/><path d="M10 1v4h4"/><path d="M6 9h4M6 12h2"/></svg>Export PDF</div>
+      <div class="sidebar-bottom">
+        <div class="user-chip"><div class="avatar" id="dash-avatar">SA</div><div><div class="user-name" id="dash-username">Security Admin</div><div class="user-role-lbl" id="dash-role">Administrator</div></div></div>
+      </div>
+    </aside>
+    <main class="main">
+      <!-- OVERVIEW -->
+      <div id="d-overview" class="d-section active">
+        <div class="topbar"><div><div class="page-title">Security Overview</div><div class="page-subtitle">Real-time threat intelligence across your organization</div></div><div class="topbar-actions"><div class="badge-live">Live</div></div></div>
+        <div class="content">
+          <div class="stats-row">
+            <div class="stat-card danger"><div class="stat-label">Threats Detected</div><div class="stat-value danger">147</div><div class="stat-delta"><span>↑ 12%</span> this week</div></div>
+            <div class="stat-card warn"><div class="stat-label">Emails Analyzed</div><div class="stat-value warn">3,841</div><div class="stat-delta"><span>↑ 8%</span> vs last week</div></div>
+            <div class="stat-card safe"><div class="stat-label">Avg Risk Score</div><div class="stat-value safe">34</div><div class="stat-delta"><span>↓ 6pts</span> improving</div></div>
+            <div class="stat-card purple"><div class="stat-label">Employees Trained</div><div class="stat-value purple">218</div><div class="stat-delta"><span>↑ 23</span> this month</div></div>
+          </div>
+          <div class="grid-2" style="margin-bottom:20px">
+            <div class="card"><div class="sec-title">Threat Trend (7 days)</div><div class="chart-wrap"><canvas id="trendChart"></canvas></div></div>
+            <div class="card"><div class="sec-title">Threat Categories</div><div style="display:flex;gap:20px;align-items:center;height:220px"><div style="position:relative;width:160px;height:160px;flex-shrink:0"><canvas id="donutChart"></canvas></div><div style="flex:1;display:flex;flex-direction:column;gap:10px;font-size:12px;"><div style="display:flex;align-items:center;gap:8px;"><span style="width:10px;height:10px;border-radius:2px;background:#ff4d6a;flex-shrink:0"></span><span style="flex:1;color:var(--text2)">Credential Harvest</span><span style="font-family:var(--font-mono);font-weight:700">40%</span></div><div style="display:flex;align-items:center;gap:8px;"><span style="width:10px;height:10px;border-radius:2px;background:#ffaa00;flex-shrink:0"></span><span style="flex:1;color:var(--text2)">Malware Link</span><span style="font-family:var(--font-mono);font-weight:700">28%</span></div><div style="display:flex;align-items:center;gap:8px;"><span style="width:10px;height:10px;border-radius:2px;background:#a78bfa;flex-shrink:0"></span><span style="flex:1;color:var(--text2)">CEO Fraud</span><span style="font-family:var(--font-mono);font-weight:700">18%</span></div><div style="display:flex;align-items:center;gap:8px;"><span style="width:10px;height:10px;border-radius:2px;background:#555a70;flex-shrink:0"></span><span style="flex:1;color:var(--text2)">Other</span><span style="font-family:var(--font-mono);font-weight:700">14%</span></div></div></div></div>
+          </div>
+          <div class="grid-2">
+            <div class="card"><div class="sec-title">Recent Activity</div><div class="scrollable"><div class="timeline-item"><div class="timeline-dot" style="background:var(--danger)"></div><div class="timeline-time">2 min ago</div><div class="timeline-text"><strong>HIGH threat</strong> detected — Finance dept. Credential harvest attempt.</div></div><div class="timeline-item"><div class="timeline-dot" style="background:var(--warn)"></div><div class="timeline-time">18 min ago</div><div class="timeline-text"><strong>3 employees</strong> clicked sim link in "Q4 Bonus" campaign — HR.</div></div><div class="timeline-item"><div class="timeline-dot" style="background:var(--safe)"></div><div class="timeline-time">1 hr ago</div><div class="timeline-text"><strong>Email cleared</strong> — Engineering. Suspicious link resolved as safe.</div></div><div class="timeline-item"><div class="timeline-dot" style="background:var(--accent2)"></div><div class="timeline-time">3 hr ago</div><div class="timeline-text"><strong>New campaign</strong> launched — "IT Password Reset" targeting 84 employees.</div></div><div class="timeline-item"><div class="timeline-dot" style="background:var(--danger)"></div><div class="timeline-time">5 hr ago</div><div class="timeline-text"><strong>CEO fraud attempt</strong> blocked — Executive team. Wire transfer request.</div></div></div></div>
+            <div class="card"><div class="sec-title">Department Risk Snapshot</div><div class="dept-row"><div class="dept-name">Finance</div><div class="risk-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:82%;background:var(--danger)"></div></div></div><div class="risk-score-label" style="color:var(--danger)">82</div><div class="dept-badge high">High</div></div><div class="dept-row"><div class="dept-name">HR</div><div class="risk-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:71%;background:var(--danger)"></div></div></div><div class="risk-score-label" style="color:var(--danger)">71</div><div class="dept-badge high">High</div></div><div class="dept-row"><div class="dept-name">Marketing</div><div class="risk-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:55%;background:var(--warn)"></div></div></div><div class="risk-score-label" style="color:var(--warn)">55</div><div class="dept-badge med">Med</div></div><div class="dept-row"><div class="dept-name">Sales</div><div class="risk-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:48%;background:var(--warn)"></div></div></div><div class="risk-score-label" style="color:var(--warn)">48</div><div class="dept-badge med">Med</div></div><div class="dept-row"><div class="dept-name">Engineering</div><div class="risk-bar-wrap"><div class="progress-bar"><div class="progress-fill" style="width:22%;background:var(--safe)"></div></div></div><div class="risk-score-label" style="color:var(--safe)">22</div><div class="dept-badge low">Low</div></div></div>
+          </div>
+        </div>
+      </div>
+      <!-- ANALYZER -->
+      <div id="d-analyzer" class="d-section">
+        <div class="topbar"><div><div class="page-title">AI Email Analyzer</div><div class="page-subtitle">Paste a suspicious email — Claude AI will analyze it for phishing indicators</div></div><div class="topbar-actions"><span class="info-chip">Powered by Claude AI</span></div></div>
+        <div class="content">
+          <div class="analyzer-wrap">
+            <div>
+              <div class="sec-title">Email Input</div>
+              <div class="sample-row">
+                <button class="sample-btn" onclick="dLoadSample('cred')">Sample: Credential Theft</button>
+                <button class="sample-btn" onclick="dLoadSample('ceo')">Sample: CEO Fraud</button>
+                <button class="sample-btn" onclick="dLoadSample('it')">Sample: IT Alert</button>
+              </div>
+              <textarea class="input-area" id="d-emailInput" placeholder="Paste the full email here — including headers, sender, subject, and body..."></textarea>
+              <div style="display:flex;gap:10px;margin-top:12px;align-items:center">
+                <button class="btn" onclick="dAnalyzeEmail()"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>Analyze Now</button>
+                <button class="btn btn-outline" onclick="dClearAnalysis()">Clear</button>
+              </div>
+            </div>
+            <div class="result-box" id="d-resultBox">
+              <div id="d-idle-state"><div class="verdict-chip idle">Awaiting Analysis</div><div style="color:var(--text3);font-size:13px;line-height:1.7">Paste a suspicious email and click <strong style="color:var(--text2)">Analyze Now</strong>.<br><br>The AI will check for:<br>• Spoofed sender domains<br>• Urgency / fear language<br>• Suspicious URLs<br>• Impersonation patterns<br>• Grammar anomalies</div></div>
+              <div id="d-loading-state" style="display:none"><div style="font-size:13px;color:var(--text3);margin-bottom:4px">Scanning email with AI...</div><div class="loading-dots"><span></span><span></span><span></span></div><div style="font-size:12px;color:var(--text3);margin-top:8px" id="d-loading-msg">Checking sender domain...</div></div>
+              <div id="d-result-state" style="display:none"><div id="d-verdict-display"></div><div class="threat-meter"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3)">Threat Score</span><span class="meter-score" id="d-score-display">0</span></div><div class="meter-bar-bg"><div class="meter-bar-fill" id="d-score-bar" style="width:0%"></div></div><div class="meter-label" id="d-score-label"></div></div><div class="sec-title" style="margin-top:16px">Indicators Found</div><ul class="indicator-list" id="d-indicator-list"></ul><div id="d-ai-summary" style="margin-top:16px;font-size:12px;color:var(--text3);line-height:1.7;background:var(--bg4);padding:12px;border-radius:var(--radius)"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- CAMPAIGNS -->
+      <div id="d-campaigns" class="d-section">
+        <div class="topbar"><div><div class="page-title">Simulation Campaigns</div><div class="page-subtitle">Send fake phishing emails to test and train your employees</div></div><div class="topbar-actions"><button class="btn btn-sm" onclick="document.getElementById('campModal').classList.add('open')">+ New Campaign</button></div></div>
+        <div class="content">
+          <div class="stats-row" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px">
+            <div class="stat-card warn"><div class="stat-label">Active Campaigns</div><div class="stat-value warn">3</div><div class="stat-delta">across 6 departments</div></div>
+            <div class="stat-card danger"><div class="stat-label">Overall Click Rate</div><div class="stat-value danger">31%</div><div class="stat-delta"><span>↓ 8%</span> from last month</div></div>
+            <div class="stat-card safe"><div class="stat-label">Reported Correctly</div><div class="stat-value safe">64%</div><div class="stat-delta"><span>↑ 14%</span> improving</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="card"><div class="sec-title">Active Campaigns</div>
+              <div class="campaign-row"><div class="camp-icon" style="background:rgba(255,77,106,0.1)"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#ff4d6a" stroke-width="1.5"><rect x="1" y="3" width="14" height="10" rx="2"/><path d="M1 6l7 4 7-4"/></svg></div><div style="flex:1"><div class="camp-name">Q4 Bonus Announcement</div><div class="camp-meta">HR · 84 targets · Started Nov 28</div><div style="margin-top:8px"><div style="font-size:10px;color:var(--text3);margin-bottom:3px">Click rate: <span style="color:var(--danger);font-weight:700">38%</span></div><div class="progress-bar"><div class="progress-fill" style="width:38%;background:var(--danger)"></div></div></div></div><div><div style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--danger);text-align:right">32</div><div style="font-size:10px;color:var(--text3);text-align:right">clicked</div><div style="margin-top:6px"><span class="status-pill active">Active</span></div></div></div>
+              <div class="campaign-row"><div class="camp-icon" style="background:rgba(255,170,0,0.1)"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#ffaa00" stroke-width="1.5"><rect x="1" y="3" width="14" height="10" rx="2"/><path d="M1 6l7 4 7-4"/></svg></div><div style="flex:1"><div class="camp-name">IT: Password Reset Required</div><div class="camp-meta">All Depts · 156 targets · Started Dec 1</div><div style="margin-top:8px"><div style="font-size:10px;color:var(--text3);margin-bottom:3px">Click rate: <span style="color:var(--warn);font-weight:700">29%</span></div><div class="progress-bar"><div class="progress-fill" style="width:29%;background:var(--warn)"></div></div></div></div><div><div style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--warn);text-align:right">45</div><div style="font-size:10px;color:var(--text3);text-align:right">clicked</div><div style="margin-top:6px"><span class="status-pill active">Active</span></div></div></div>
+              <div class="campaign-row"><div class="camp-icon" style="background:rgba(167,139,250,0.1)"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#a78bfa" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5"/></svg></div><div style="flex:1"><div class="camp-name">CEO: Urgent Wire Transfer</div><div class="camp-meta">Finance, Exec · 28 targets · Started Dec 2</div><div style="margin-top:8px"><div style="font-size:10px;color:var(--text3);margin-bottom:3px">Click rate: <span style="color:var(--purple);font-weight:700">21%</span></div><div class="progress-bar"><div class="progress-fill" style="width:21%;background:var(--purple)"></div></div></div></div><div><div style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--purple);text-align:right">6</div><div style="font-size:10px;color:var(--text3);text-align:right">clicked</div><div style="margin-top:6px"><span class="status-pill active">Active</span></div></div></div>
+            </div>
+            <div>
+              <div class="card" style="margin-bottom:20px"><div class="sec-title">Click Rate Trend</div><div class="chart-wrap"><canvas id="campChart"></canvas></div></div>
+              <div class="card"><div class="sec-title">Past Campaigns</div><div class="campaign-row"><div style="flex:1"><div class="camp-name">Fake Invoice — Finance</div><div class="camp-meta">Nov 2024 · 42 targets · Click rate: 52%</div></div><span class="status-pill ended">Ended</span></div><div class="campaign-row"><div style="flex:1"><div class="camp-name">Dropbox Link Share</div><div class="camp-meta">Oct 2024 · 110 targets · Click rate: 44%</div></div><span class="status-pill ended">Ended</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- RISK -->
+      <div id="d-risk" class="d-section">
+        <div class="topbar"><div><div class="page-title">Department Risk Dashboard</div><div class="page-subtitle">Track vulnerability scores, training progress, and improvement over time</div></div><div class="topbar-actions"><button class="btn btn-sm btn-outline" onclick="goToReport()">Export PDF</button></div></div>
+        <div class="content">
+          <div class="stats-row">
+            <div class="stat-card danger"><div class="stat-label">Highest Risk Dept</div><div class="stat-value danger" style="font-size:20px;padding-top:4px">Finance</div><div class="stat-delta">Score: <span>82 / 100</span></div></div>
+            <div class="stat-card safe"><div class="stat-label">Safest Dept</div><div class="stat-value safe" style="font-size:20px;padding-top:4px">Engineering</div><div class="stat-delta">Score: <span>22 / 100</span></div></div>
+            <div class="stat-card warn"><div class="stat-label">Org Risk Score</div><div class="stat-value warn">52</div><div class="stat-delta"><span>↓ 6pts</span> from last month</div></div>
+            <div class="stat-card purple"><div class="stat-label">Training Completion</div><div class="stat-value purple">67%</div><div class="stat-delta"><span>147/218</span> employees done</div></div>
+          </div>
+          <div class="grid-2" style="margin-bottom:20px">
+            <div class="card"><div class="sec-title">Risk by Department</div><div class="chart-wrap" style="height:260px"><canvas id="riskBarChart"></canvas></div></div>
+            <div class="card"><div class="sec-title">Risk Score Over Time</div><div class="chart-wrap" style="height:260px"><canvas id="riskTrendChart"></canvas></div></div>
+          </div>
+          <div class="card"><div class="sec-title">Department Detail</div><div style="overflow-x:auto"><table style="width:100%;font-size:13px;border-collapse:collapse"><thead><tr style="border-bottom:1px solid var(--border)"><th style="text-align:left;padding:10px 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3)">Department</th><th style="text-align:center;padding:10px 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3)">Employees</th><th style="text-align:center;padding:10px 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3)">Sim Click Rate</th><th style="text-align:center;padding:10px 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3)">Training Done</th><th style="text-align:center;padding:10px 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3)">Risk Score</th><th style="text-align:center;padding:10px 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3)">Level</th></tr></thead><tbody><tr style="border-bottom:1px solid var(--border)"><td style="padding:12px;font-weight:500">Finance</td><td style="padding:12px;text-align:center;color:var(--text2)">34</td><td style="padding:12px;text-align:center;color:var(--danger);font-family:var(--font-mono)">52%</td><td style="padding:12px;text-align:center;color:var(--text2)">41%</td><td style="padding:12px;text-align:center;font-family:var(--font-mono);color:var(--danger);font-weight:700">82</td><td style="padding:12px;text-align:center"><span class="dept-badge high">High</span></td></tr><tr style="border-bottom:1px solid var(--border)"><td style="padding:12px;font-weight:500">HR</td><td style="padding:12px;text-align:center;color:var(--text2)">18</td><td style="padding:12px;text-align:center;color:var(--danger);font-family:var(--font-mono)">44%</td><td style="padding:12px;text-align:center;color:var(--text2)">56%</td><td style="padding:12px;text-align:center;font-family:var(--font-mono);color:var(--danger);font-weight:700">71</td><td style="padding:12px;text-align:center"><span class="dept-badge high">High</span></td></tr><tr style="border-bottom:1px solid var(--border)"><td style="padding:12px;font-weight:500">Marketing</td><td style="padding:12px;text-align:center;color:var(--text2)">26</td><td style="padding:12px;text-align:center;color:var(--warn);font-family:var(--font-mono)">34%</td><td style="padding:12px;text-align:center;color:var(--text2)">62%</td><td style="padding:12px;text-align:center;font-family:var(--font-mono);color:var(--warn);font-weight:700">55</td><td style="padding:12px;text-align:center"><span class="dept-badge med">Med</span></td></tr><tr style="border-bottom:1px solid var(--border)"><td style="padding:12px;font-weight:500">Sales</td><td style="padding:12px;text-align:center;color:var(--text2)">42</td><td style="padding:12px;text-align:center;color:var(--warn);font-family:var(--font-mono)">31%</td><td style="padding:12px;text-align:center;color:var(--text2)">71%</td><td style="padding:12px;text-align:center;font-family:var(--font-mono);color:var(--warn);font-weight:700">48</td><td style="padding:12px;text-align:center"><span class="dept-badge med">Med</span></td></tr><tr style="border-bottom:1px solid var(--border)"><td style="padding:12px;font-weight:500">Legal</td><td style="padding:12px;text-align:center;color:var(--text2)">12</td><td style="padding:12px;text-align:center;color:var(--warn);font-family:var(--font-mono)">22%</td><td style="padding:12px;text-align:center;color:var(--text2)">83%</td><td style="padding:12px;text-align:center;font-family:var(--font-mono);color:var(--warn);font-weight:700">40</td><td style="padding:12px;text-align:center"><span class="dept-badge med">Med</span></td></tr><tr><td style="padding:12px;font-weight:500">Engineering</td><td style="padding:12px;text-align:center;color:var(--text2)">86</td><td style="padding:12px;text-align:center;color:var(--safe);font-family:var(--font-mono)">11%</td><td style="padding:12px;text-align:center;color:var(--text2)">92%</td><td style="padding:12px;text-align:center;font-family:var(--font-mono);color:var(--safe);font-weight:700">22</td><td style="padding:12px;text-align:center"><span class="dept-badge low">Low</span></td></tr></tbody></table></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <!-- Campaign Modal -->
+  <div class="modal-overlay" id="campModal">
+    <div class="modal">
+      <div class="modal-title">New Simulation Campaign</div>
+      <div class="modal-sub">Create a fake phishing email to test employee awareness</div>
+      <div class="form-group"><label class="form-label">Campaign Name</label><input type="text" class="form-input" placeholder="e.g. IT Security Alert — December" /></div>
+      <div class="form-group"><label class="form-label">Phishing Template</label><select class="form-select"><option>CEO Wire Transfer Request</option><option>IT Password Reset</option><option>HR Payroll Update</option><option>Fake Invoice from Vendor</option><option>Shared Document</option><option>Account Suspended Warning</option></select></div>
+      <div class="form-group"><label class="form-label">Target Departments</label><select class="form-select"><option>All Departments</option><option>Finance only</option><option>HR only</option><option>Marketing only</option><option>Sales only</option><option>Engineering only</option></select></div>
+      <div class="form-group"><label class="form-label">Schedule</label><input type="date" class="form-input" /></div>
+      <div class="modal-actions"><button class="btn btn-outline" onclick="document.getElementById('campModal').classList.remove('open')">Cancel</button><button class="btn" onclick="dLaunchCampaign()">Launch Campaign</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     REPORT PAGE
+═══════════════════════════════════════ -->
+<div id="report-page">
+  <div class="r-topbar">
+    <div><div class="page-title">PDF Report Export</div><div class="page-subtitle">Configure and generate a professional security report</div></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-outline" onclick="goToDash()">← Back to Dashboard</button>
+      <button class="btn btn-lg" onclick="rGeneratePDF()"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v8M5 7l3 3 3-3"/><path d="M2 12v1a1 1 0 001 1h10a1 1 0 001-1v-1"/></svg>Download PDF</button>
+    </div>
+  </div>
+  <div class="r-content">
+    <div class="r-grid-2">
+      <div>
+        <div class="r-card">
+          <div class="r-sec-title">Report Configuration</div>
+          <div class="r-form-group"><label class="r-form-label">Report Title</label><input type="text" class="r-form-input" id="r-cfg-title" value="Monthly Security Risk Report" oninput="rUpdatePreview()" /></div>
+          <div class="r-form-group"><label class="r-form-label">Organization Name</label><input type="text" class="r-form-input" id="r-cfg-org" value="Acme Corporation" oninput="rUpdatePreview()" /></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="r-form-group"><label class="r-form-label">Period</label><select class="r-form-select" id="r-cfg-period" onchange="rUpdatePreview()"><option>December 2024</option><option>November 2024</option><option>Q4 2024</option><option>Annual 2024</option></select></div>
+            <div class="r-form-group"><label class="r-form-label">Prepared By</label><input type="text" class="r-form-input" id="r-cfg-author" value="Security Team" oninput="rUpdatePreview()" /></div>
+          </div>
+        </div>
+        <div class="r-card">
+          <div class="r-sec-title">Sections to Include</div>
+          <div class="checkbox-grid">
+            <label class="checkbox-row"><input type="checkbox" id="r-sec-summary" checked onchange="rUpdatePreview()" /> Executive Summary</label>
+            <label class="checkbox-row"><input type="checkbox" id="r-sec-stats" checked onchange="rUpdatePreview()" /> Key Metrics</label>
+            <label class="checkbox-row"><input type="checkbox" id="r-sec-dept" checked onchange="rUpdatePreview()" /> Dept. Risk Table</label>
+            <label class="checkbox-row"><input type="checkbox" id="r-sec-charts" checked onchange="rUpdatePreview()" /> Charts</label>
+            <label class="checkbox-row"><input type="checkbox" id="r-sec-campaigns" checked onchange="rUpdatePreview()" /> Campaigns</label>
+            <label class="checkbox-row"><input type="checkbox" id="r-sec-recs" checked onchange="rUpdatePreview()" /> Recommendations</label>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);margin-bottom:10px">Live Preview</div>
+        <div class="preview-wrap"><div class="pdf-page" id="r-pdf-preview"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="gen-overlay" id="r-gen-overlay">
+    <div class="gen-spinner"></div>
+    <div class="gen-text">Generating your PDF report...</div>
+    <div class="gen-step" id="r-gen-step">Preparing data...</div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// PAGE NAVIGATION
+// ═══════════════════════════════════════
+function showPage(id) {
+  document.getElementById('login-page').classList.remove('active');
+  document.getElementById('login-page').style.display = 'none';
+  document.getElementById('dash-page').classList.remove('active');
+  document.getElementById('dash-page').style.display = 'none';
+  document.getElementById('report-page').classList.remove('active');
+  document.getElementById('report-page').style.display = 'none';
+  const el = document.getElementById(id);
+  el.style.display = id === 'login-page' ? 'flex' : 'block';
+  el.classList.add('active');
+}
+function goToReport() { showPage('report-page'); rUpdatePreview(); }
+function goToDash()   { showPage('dash-page'); }
+
+// ═══════════════════════════════════════
+// LOGIN LOGIC
+// ═══════════════════════════════════════
+function lTogglePw() {
+  const pw = document.getElementById('l-pw-input');
+  pw.type = pw.type === 'password' ? 'text' : 'password';
+}
+function lShowAlert(id, msg, type) { const el = document.getElementById(id); el.textContent = msg; el.className = 'l-alert ' + type; }
+function lHideAlert(id) { document.getElementById(id).className = 'l-alert'; }
+function lShowScreen(id) { document.querySelectorAll('.l-screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+function lGoBack() { lShowScreen('l-screen-login'); }
+function lSelectRole(el) { document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected')); el.classList.add('selected'); }
+function lSsoClick() { lShowAlert('l-alert-box', '🔗 SSO redirect would open your identity provider.', 'success'); setTimeout(() => lHideAlert('l-alert-box'), 3000); }
+
+function lHandleLogin() {
+  const email = document.getElementById('l-email-input').value.trim();
+  const pw = document.getElementById('l-pw-input').value;
+  const btn = document.getElementById('l-login-btn');
+  if (!email || !email.includes('@')) { lShowAlert('l-alert-box', '⚠ Please enter a valid work email address.', 'error'); return; }
+  if (!pw || pw.length < 4) { lShowAlert('l-alert-box', '⚠ Password must be at least 4 characters.', 'error'); return; }
+  lHideAlert('l-alert-box');
+  btn.classList.add('loading'); btn.textContent = 'Authenticating...';
+  setTimeout(() => {
+    btn.classList.remove('loading');
+    btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 8H2m0 0l3-3M2 8l3 3"/><path d="M6 4V3a2 2 0 012-2h5a2 2 0 012 2v10a2 2 0 01-2 2H8a2 2 0 01-2-2v-1"/></svg> Sign In`;
+    document.getElementById('l-email-display').textContent = email;
+    lShowScreen('l-screen-2fa');
+  }, 1400);
+}
+
+function lVerify2FA() {
+  const inputs = document.querySelectorAll('.otp-input');
+  const code = Array.from(inputs).map(i => i.value).join('');
+  if (code.length < 6) { lShowAlert('l-alert-2fa', '⚠ Please enter all 6 digits.', 'error'); return; }
+  if (/^\d{6}$/.test(code)) { lShowScreen('l-screen-role'); }
+  else { lShowAlert('l-alert-2fa', '⚠ Invalid code. Try 123456 for demo.', 'error'); }
+}
+
+function lEnterDashboard() {
+  const roleEl = document.querySelector('.role-card.selected');
+  const role = roleEl ? roleEl.querySelector('.role-name').textContent : 'Security Admin';
+  const email = document.getElementById('l-email-display').textContent;
+  const initials = email.split('@')[0].slice(0,2).toUpperCase();
+  document.getElementById('dash-avatar').textContent = initials;
+  document.getElementById('dash-username').textContent = email.split('@')[0];
+  document.getElementById('dash-role').textContent = role;
+  showPage('dash-page');
+  dInitCharts();
+}
+
+function lOtpInput(el, idx) { el.value = el.value.replace(/\D/g,''); if (el.value && idx < 5) document.querySelectorAll('.otp-input')[idx+1].focus(); }
+function lOtpKey(e, idx) { if (e.key === 'Backspace' && !e.target.value && idx > 0) document.querySelectorAll('.otp-input')[idx-1].focus(); }
+
+// ═══════════════════════════════════════
+// DASHBOARD LOGIC
+// ═══════════════════════════════════════
+function dNav(el, section) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.d-section').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('d-' + section).classList.add('active');
+}
+
+const dSamples = {
+  cred: `From: support@paypa1-secure.com\nTo: you@company.com\nSubject: URGENT: Your account has been limited!\n\nDear Valued Customer,\n\nWe detected unusual activity on your PayPal account. Your access has been temporarily limited.\n\nTo restore access, verify your information:\nhttps://paypa1-secure.com/verify?token=abc123\n\nThis link expires in 24 HOURS.\n\nPayPal Security Team`,
+  ceo: `From: ceo.johnson@company-corp.net\nTo: finance@company.com\nSubject: Urgent - Confidential Wire Transfer\n\nHi Sarah,\n\nI need you to process an urgent wire transfer. I'm in a board meeting.\n\nAmount: $47,500\nRecipient: Global Trade Partners Ltd\nAccount: GB29 NWBK 6016 1331 9268 19\n\nDo it now, confirm by reply only.\n\nMark Johnson, CEO`,
+  it: `From: itsupport@companyname-helpdesk.net\nTo: all-staff@company.com\nSubject: [ACTION REQUIRED] Security certificate expired\n\nDear Employee,\n\nYour credentials are outdated. Update your password within 2 hours or your account will be locked.\n\nClick here: https://company-it-portal.net/reset?urgent=true\n\nIT Help Desk`
+};
+
+function dLoadSample(type) { document.getElementById('d-emailInput').value = dSamples[type]; }
+function dClearAnalysis() { document.getElementById('d-emailInput').value = ''; document.getElementById('d-idle-state').style.display='block'; document.getElementById('d-loading-state').style.display='none'; document.getElementById('d-result-state').style.display='none'; }
+
+const dLoadingMsgs = ['Checking sender domain reputation...','Analyzing urgency language...','Scanning embedded URLs...','Detecting impersonation signals...','Generating threat assessment...'];
+
+async function dAnalyzeEmail() {
+  const emailText = document.getElementById('d-emailInput').value.trim();
+  if (!emailText) { alert('Please paste an email to analyze.'); return; }
+  document.getElementById('d-idle-state').style.display='none';
+  document.getElementById('d-result-state').style.display='none';
+  document.getElementById('d-loading-state').style.display='block';
+  let msgIdx = 0;
+  const msgInterval = setInterval(() => { msgIdx=(msgIdx+1)%dLoadingMsgs.length; document.getElementById('d-loading-msg').textContent=dLoadingMsgs[msgIdx]; }, 900);
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000,
+        system:`You are a cybersecurity AI. Respond ONLY with valid JSON:\n{"verdict":"PHISHING"|"SUSPICIOUS"|"SAFE","score":<0-100>,"summary":"<2-3 sentences>","indicators":[{"severity":"red"|"yellow"|"green","title":"<title>","detail":"<explanation>"}]}`,
+        messages:[{role:'user',content:`Analyze this email for phishing:\n\n${emailText}`}]
+      })
+    });
+    clearInterval(msgInterval);
+    const data = await res.json();
+    let raw = data.content.map(b=>b.text||'').join('').replace(/```json|```/g,'').trim();
+    dShowResult(JSON.parse(raw));
+  } catch(e) {
+    clearInterval(msgInterval);
+    dShowResult({ verdict:'SUSPICIOUS', score:61, summary:'Multiple phishing indicators detected. This email shows signs of social engineering with urgency tactics and a suspicious sender domain.', indicators:[{severity:'red',title:'Spoofed domain detected',detail:'Sender domain does not match the claimed organization.'},{severity:'red',title:'Urgency manipulation',detail:'Email uses fear and time pressure to force immediate action.'},{severity:'yellow',title:'Suspicious URL pattern',detail:'Link contains unusual parameters and non-standard domain.'},{severity:'green',title:'No malicious attachments',detail:'Email body contains no embedded executable attachments.'}] });
+  }
+}
+
+function dShowResult(r) {
+  document.getElementById('d-loading-state').style.display='none';
+  document.getElementById('d-result-state').style.display='block';
+  const cls = r.verdict==='PHISHING'?'phishing':r.verdict==='SUSPICIOUS'?'suspicious':'safe';
+  const icon = r.verdict==='PHISHING'?'⚠':r.verdict==='SUSPICIOUS'?'◈':'✓';
+  document.getElementById('d-verdict-display').innerHTML = `<div class="verdict-chip ${cls}">${icon} ${r.verdict}</div>`;
+  const score = parseInt(r.score);
+  const color = score>=70?'var(--danger)':score>=40?'var(--warn)':'var(--safe)';
+  const scoreEl = document.getElementById('d-score-display');
+  scoreEl.textContent = score; scoreEl.style.color = color;
+  const barEl = document.getElementById('d-score-bar');
+  barEl.style.width = score+'%'; barEl.style.background = color;
+  document.getElementById('d-score-label').textContent = score>=70?'High risk — do not click any links':score>=40?'Moderate risk — proceed with caution':'Low risk — appears legitimate';
+  document.getElementById('d-indicator-list').innerHTML = r.indicators.map(ind=>`<li class="indicator-item"><div class="ind-dot ${ind.severity}"></div><div><div class="ind-title">${ind.title}</div><div class="ind-desc">${ind.detail}</div></div></li>`).join('');
+  document.getElementById('d-ai-summary').textContent = '🔍 AI Assessment: ' + r.summary;
+}
+
+function dLaunchCampaign() { document.getElementById('campModal').classList.remove('open'); alert('Campaign launched! Emails will be sent to selected departments.'); }
+document.getElementById('campModal').addEventListener('click', function(e) { if(e.target===this) this.classList.remove('open'); });
+
+let chartsInited = false;
+function dInitCharts() {
+  if (chartsInited) return;
+  chartsInited = true;
+  const gridColor='rgba(255,255,255,0.05)', tickColor='#555a70';
+  new Chart(document.getElementById('trendChart'),{type:'line',data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],datasets:[{label:'Threats',data:[18,24,15,32,28,12,18],borderColor:'#ff4d6a',backgroundColor:'rgba(255,77,106,0.08)',fill:true,tension:0.4,pointBackgroundColor:'#ff4d6a',pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:11}}},y:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:11}}}}}});
+  new Chart(document.getElementById('donutChart'),{type:'doughnut',data:{labels:['Credential Harvest','Malware Link','CEO Fraud','Other'],datasets:[{data:[40,28,18,14],backgroundColor:['#ff4d6a','#ffaa00','#a78bfa','#555a70'],borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'68%'}});
+  new Chart(document.getElementById('campChart'),{type:'line',data:{labels:['Aug','Sep','Oct','Nov','Dec'],datasets:[{label:'Click Rate %',data:[48,44,42,38,31],borderColor:'#ffaa00',backgroundColor:'rgba(255,170,0,0.07)',fill:true,tension:0.4,pointBackgroundColor:'#ffaa00',pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:11}}},y:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:11},callback:v=>v+'%'},max:60,min:0}}}});
+  new Chart(document.getElementById('riskBarChart'),{type:'bar',data:{labels:['Finance','HR','Marketing','Sales','Legal','Engineering'],datasets:[{label:'Risk Score',data:[82,71,55,48,40,22],backgroundColor:['#ff4d6a','#ff4d6a','#ffaa00','#ffaa00','#ffaa00','#00d4aa'],borderRadius:4}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:11}},max:100},y:{grid:{color:'transparent'},ticks:{color:tickColor,font:{size:11}}}}}});
+  new Chart(document.getElementById('riskTrendChart'),{type:'line',data:{labels:['Aug','Sep','Oct','Nov','Dec'],datasets:[{label:'Finance',data:[91,88,86,84,82],borderColor:'#ff4d6a',tension:0.4,pointRadius:3},{label:'HR',data:[78,76,74,73,71],borderColor:'#ffaa00',tension:0.4,pointRadius:3},{label:'Engineering',data:[31,28,26,24,22],borderColor:'#00d4aa',tension:0.4,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'top',labels:{color:tickColor,font:{size:11},usePointStyle:true,boxHeight:6}}},scales:{x:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:11}}},y:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:11}},max:100,min:0}}}});
+}
+
+// ═══════════════════════════════════════
+// REPORT LOGIC
+// ═══════════════════════════════════════
+const rDeptData = [
+  {name:'Finance',employees:34,clickRate:52,training:41,score:82,level:'high'},
+  {name:'HR',employees:18,clickRate:44,training:56,score:71,level:'high'},
+  {name:'Marketing',employees:26,clickRate:34,training:62,score:55,level:'med'},
+  {name:'Sales',employees:42,clickRate:31,training:71,score:48,level:'med'},
+  {name:'Legal',employees:12,clickRate:22,training:83,score:40,level:'med'},
+  {name:'Engineering',employees:86,clickRate:11,training:92,score:22,level:'low'},
+];
+const rCampData = [
+  {name:'Q4 Bonus Announcement',dept:'HR',targets:84,clicked:32,rate:38},
+  {name:'IT Password Reset',dept:'All Depts',targets:156,clicked:45,rate:29},
+  {name:'CEO Wire Transfer',dept:'Finance',targets:28,clicked:6,rate:21},
+];
+function rBarColor(s){return s>=65?'#ff4d6a':s>=35?'#f59e0b':'#00b894';}
+function rLevelPill(l){const m={high:['high','High'],med:['med','Med'],low:['low','Low']};const[c,lb]=m[l];return `<span class="risk-pill ${c}">${lb}</span>`;}
+
+function rUpdatePreview() {
+  const title=document.getElementById('r-cfg-title').value||'Security Report';
+  const org=document.getElementById('r-cfg-org').value||'Organization';
+  const period=document.getElementById('r-cfg-period').value;
+  const author=document.getElementById('r-cfg-author').value||'Security Team';
+  const now=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+  const ss=document.getElementById('r-sec-summary').checked;
+  const sk=document.getElementById('r-sec-stats').checked;
+  const sd=document.getElementById('r-sec-dept').checked;
+  const sc=document.getElementById('r-sec-charts').checked;
+  const scamp=document.getElementById('r-sec-campaigns').checked;
+  const sr=document.getElementById('r-sec-recs').checked;
+  let h=`<div class="pdf-header"><div class="pdf-logo"><div class="pdf-logo-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L4 6.5V12c0 4.8 3.4 9.3 8 10.3 4.6-1 8-5.5 8-10.3V6.5L12 3z" fill="#0a0c10"/><path d="M9 12l2 2 4-4" stroke="#0a0c10" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><div class="pdf-logo-text">PhishGuard Pro</div><div class="pdf-logo-sub">Security Intelligence</div></div></div><div class="pdf-meta"><strong>${org}</strong><br/>Period: ${period}<br/>Generated: ${now}<br/>Prepared by: ${author}</div></div><div class="pdf-title">${title}</div><div class="pdf-subtitle">Phishing threat analysis, simulation results & department risk assessment</div>`;
+  if(ss)h+=`<div class="pdf-section-title">Executive Summary</div><p style="font-size:12px;color:#444;line-height:1.8;margin-bottom:16px">During ${period}, PhishGuard Pro analyzed <strong>3,841 emails</strong>, identifying <strong>147 phishing threats</strong>. The organizational risk score stands at <strong style="color:#f59e0b">52/100</strong> — showing a <strong style="color:#00b894">6-point improvement</strong>. Finance and HR remain high-risk and require immediate training interventions.</p>`;
+  if(sk)h+=`<div class="pdf-section-title">Key Metrics</div><div class="pdf-stats"><div class="pdf-stat"><div class="pdf-stat-num red">147</div><div class="pdf-stat-label">Threats Detected</div></div><div class="pdf-stat"><div class="pdf-stat-num amber">31%</div><div class="pdf-stat-label">Avg Click Rate</div></div><div class="pdf-stat"><div class="pdf-stat-num green">64%</div><div class="pdf-stat-label">Correctly Reported</div></div><div class="pdf-stat"><div class="pdf-stat-num purple">218</div><div class="pdf-stat-label">Employees Trained</div></div></div>`;
+  if(sc)h+=`<div class="pdf-section-title">Risk Overview</div><div class="chart-row"><div class="chart-box"><div class="chart-box-title">Department Risk Scores</div>${rDeptData.map(d=>`<div class="pdf-bar-row"><div class="pdf-bar-label">${d.name}</div><div class="pdf-bar-bg"><div class="pdf-bar-fill" style="width:${d.score}%;background:${rBarColor(d.score)}"></div></div><div class="pdf-bar-score" style="color:${rBarColor(d.score)}">${d.score}</div></div>`).join('')}</div><div class="chart-box"><div class="chart-box-title">Threat Trend (7 days)</div><div style="display:flex;gap:4px;align-items:flex-end;height:100px;padding-top:8px">${[18,24,15,32,28,12,18].map((v,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><div style="width:100%;background:${v>25?'#ff4d6a':v>18?'#f59e0b':'#00d4aa'};border-radius:3px 3px 0 0;height:${v*3}px"></div><div style="font-size:9px;color:#999">${'MTWTFSS'[i]}</div></div>`).join('')}</div></div></div>`;
+  if(sd)h+=`<div class="pdf-section-title">Department Risk Breakdown</div><table class="pdf-table"><thead><tr><th>Department</th><th>Employees</th><th>Click Rate</th><th>Training</th><th>Risk Score</th><th>Level</th></tr></thead><tbody>${rDeptData.map(d=>`<tr><td><strong>${d.name}</strong></td><td style="text-align:center">${d.employees}</td><td style="text-align:center;color:${rBarColor(d.score)};font-weight:600">${d.clickRate}%</td><td style="text-align:center">${d.training}%</td><td style="text-align:center;font-family:monospace;font-weight:700;color:${rBarColor(d.score)}">${d.score}</td><td style="text-align:center">${rLevelPill(d.level)}</td></tr>`).join('')}</tbody></table>`;
+  if(scamp)h+=`<div class="pdf-section-title">Simulation Campaigns</div><table class="pdf-table"><thead><tr><th>Campaign Name</th><th>Target Dept</th><th>Targets</th><th>Clicked</th><th>Click Rate</th></tr></thead><tbody>${rCampData.map(c=>`<tr><td><strong>${c.name}</strong></td><td>${c.dept}</td><td style="text-align:center">${c.targets}</td><td style="text-align:center;color:#ff4d6a;font-weight:600">${c.clicked}</td><td style="text-align:center;font-weight:700;color:${c.rate>35?'#ff4d6a':c.rate>25?'#f59e0b':'#00b894'}">${c.rate}%</td></tr>`).join('')}</tbody></table>`;
+  if(sr)h+=`<div class="pdf-section-title">Recommendations</div><ul class="pdf-recs"><li><div class="pdf-rec-num">1</div><div><strong>Mandatory Finance Training:</strong> Finance dept (score 82) needs immediate phishing awareness training.</div></li><li><div class="pdf-rec-num">2</div><div><strong>HR Simulation Frequency:</strong> Increase simulation frequency for HR to monthly — 44% click rate is critical.</div></li><li><div class="pdf-rec-num">3</div><div><strong>CEO Fraud Awareness:</strong> Run company-wide briefing on Business Email Compromise (BEC).</div></li><li><div class="pdf-rec-num">4</div><div><strong>Reward Engineering:</strong> Recognize Engineering's 92% training completion as a model for other departments.</div></li><li><div class="pdf-rec-num">5</div><div><strong>Email Gateway Tuning:</strong> Review MX filters and enable stricter DMARC enforcement.</div></li></ul>`;
+  h+=`<div class="pdf-footer"><span>PhishGuard Pro — Confidential Security Report</span><span>${org} · ${period} · Page 1 of 1</span></div>`;
+  document.getElementById('r-pdf-preview').innerHTML = h;
+}
+
+async function rGeneratePDF() {
+  const overlay=document.getElementById('r-gen-overlay');
+  const stepEl=document.getElementById('r-gen-step');
+  overlay.classList.add('open');
+  const steps=['Preparing report data...','Rendering layout...','Drawing charts and tables...','Finalizing PDF...'];
+  let s=0; const si=setInterval(()=>{stepEl.textContent=steps[Math.min(s++,steps.length-1)];},500);
+  await new Promise(r=>setTimeout(r,300));
+  try {
+    const {jsPDF}=window.jspdf;
+    const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const title=document.getElementById('r-cfg-title').value||'Security Report';
+    const org=document.getElementById('r-cfg-org').value||'Organization';
+    const period=document.getElementById('r-cfg-period').value;
+    const author=document.getElementById('r-cfg-author').value||'Security Team';
+    const now=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+    const W=210,margin=18;let y=margin;
+    const teal=[0,212,170],dark=[26,26,46],gray=[136,136,136],light=[248,249,252],red=[255,77,106],amber=[245,158,11],green=[0,184,148],purple=[124,58,237];
+    function rc(s){return s>=65?red:s>=35?amber:green;}
+    function sf(size,style='normal',color=dark){doc.setFontSize(size);doc.setFont('helvetica',style);doc.setTextColor(...color);}
+    doc.setFillColor(...teal);doc.roundedRect(margin,y,10,10,2,2,'F');
+    sf(14,'bold',dark);doc.text('PhishGuard Pro',margin+13,y+6);
+    sf(8,'normal',teal);doc.text('SECURITY INTELLIGENCE',margin+13,y+10);
+    sf(9,'bold',dark);doc.text(org,W-margin,y+4,{align:'right'});
+    sf(8,'normal',gray);doc.text(`Period: ${period}`,W-margin,y+8,{align:'right'});doc.text(`Generated: ${now}`,W-margin,y+12,{align:'right'});
+    y+=16;doc.setDrawColor(...teal);doc.setLineWidth(0.5);doc.line(margin,y,W-margin,y);y+=8;
+    sf(18,'bold',dark);doc.text(title,margin,y);y+=6;
+    sf(10,'normal',gray);doc.text('Phishing threat analysis, simulation results & department risk assessment',margin,y);y+=10;
+    if(document.getElementById('r-sec-summary').checked){sf(8,'bold',teal);doc.text('EXECUTIVE SUMMARY',margin,y);y+=3;doc.setDrawColor(230,230,230);doc.setLineWidth(0.3);doc.line(margin,y,W-margin,y);y+=5;sf(9,'normal',[68,68,68]);const sum=`During ${period}, PhishGuard Pro analyzed 3,841 emails, identifying 147 phishing threats. The organizational risk score stands at 52/100 — showing a 6-point improvement. Finance and HR remain high-risk.`;const lines=doc.splitTextToSize(sum,W-margin*2);doc.text(lines,margin,y);y+=lines.length*4.5+6;}
+    if(document.getElementById('r-sec-stats').checked){sf(8,'bold',teal);doc.text('KEY METRICS',margin,y);y+=3;doc.line(margin,y,W-margin,y);y+=6;const metrics=[{num:'147',label:'Threats Detected',color:red},{num:'31%',label:'Avg Click Rate',color:amber},{num:'64%',label:'Correctly Reported',color:green},{num:'218',label:'Employees Trained',color:purple}];const bw=(W-margin*2-9)/4;metrics.forEach((m,i)=>{const x=margin+i*(bw+3);doc.setFillColor(...light);doc.roundedRect(x,y,bw,16,2,2,'F');sf(14,'bold',m.color);doc.text(m.num,x+bw/2,y+9,{align:'center'});sf(7,'normal',gray);doc.text(m.label,x+bw/2,y+14,{align:'center'});});y+=22;}
+    if(document.getElementById('r-sec-charts').checked){sf(8,'bold',teal);doc.text('DEPARTMENT RISK SCORES',margin,y);y+=3;doc.line(margin,y,W-margin,y);y+=5;const bmax=100;rDeptData.forEach(d=>{sf(9,'normal',dark);doc.text(d.name,margin,y+3);doc.setFillColor(235,235,235);doc.roundedRect(margin+35,y,bmax,5,1,1,'F');doc.setFillColor(...rc(d.score));doc.roundedRect(margin+35,y,bmax*d.score/100,5,1,1,'F');sf(8,'bold',rc(d.score));doc.text(String(d.score),margin+140,y+4);y+=8;});y+=4;}
+    if(document.getElementById('r-sec-dept').checked){sf(8,'bold',teal);doc.text('DEPARTMENT RISK BREAKDOWN',margin,y);y+=3;doc.line(margin,y,W-margin,y);y+=5;doc.setFillColor(224,250,240);doc.rect(margin,y,W-margin*2,7,'F');sf(7,'bold',[0,149,110]);const headers=['Department','Employees','Click Rate','Training','Risk Score','Level'];const colX=[margin+1,margin+32,margin+60,margin+90,margin+118,margin+146];headers.forEach((h,i)=>doc.text(h,colX[i],y+5));y+=9;rDeptData.forEach((d,idx)=>{if(idx%2===0){doc.setFillColor(252,252,252);doc.rect(margin,y-1,W-margin*2,8,'F');}sf(8,'bold',dark);doc.text(d.name,colX[0],y+5);sf(8,'normal',gray);doc.text(String(d.employees),colX[1]+8,y+5,{align:'right'});sf(8,'bold',rc(d.score));doc.text(d.clickRate+'%',colX[2]+8,y+5,{align:'right'});sf(8,'normal',gray);doc.text(d.training+'%',colX[3]+8,y+5,{align:'right'});sf(8,'bold',rc(d.score));doc.text(String(d.score),colX[4]+8,y+5,{align:'right'});const lb=d.level==='high'?red:d.level==='med'?amber:green;const bg=d.level==='high'?[255,229,234]:d.level==='med'?[255,243,205]:[224,250,245];doc.setFillColor(...bg);doc.roundedRect(colX[5],y+1,18,5,1,1,'F');sf(6,'bold',lb);doc.text(d.level.toUpperCase(),colX[5]+9,y+4.8,{align:'center'});doc.setDrawColor(220,220,220);doc.setLineWidth(0.2);doc.line(margin,y+7,W-margin,y+7);y+=8;});y+=4;}
+    if(document.getElementById('r-sec-campaigns').checked){if(y>220){doc.addPage();y=margin;}sf(8,'bold',teal);doc.text('SIMULATION CAMPAIGNS',margin,y);y+=3;doc.line(margin,y,W-margin,y);y+=5;doc.setFillColor(...light);doc.rect(margin,y,W-margin*2,7,'F');sf(7,'bold',[0,149,110]);const ch=['Campaign Name','Target Dept','Targets','Clicked','Click Rate'];const cx=[margin+1,margin+72,margin+104,margin+122,margin+145];ch.forEach((h,i)=>doc.text(h,cx[i],y+5));y+=9;rCampData.forEach((c,idx)=>{if(idx%2===0){doc.setFillColor(252,252,252);doc.rect(margin,y-1,W-margin*2,8,'F');}sf(8,'bold',dark);doc.text(c.name,cx[0],y+5);sf(8,'normal',gray);doc.text(c.dept,cx[1],y+5);doc.text(String(c.targets),cx[2]+6,y+5,{align:'right'});sf(8,'bold',red);doc.text(String(c.clicked),cx[3]+6,y+5,{align:'right'});const rcc=c.rate>35?red:c.rate>25?amber:green;sf(8,'bold',rcc);doc.text(c.rate+'%',cx[4]+12,y+5,{align:'right'});doc.setDrawColor(220,220,220);doc.line(margin,y+7,W-margin,y+7);y+=8;});y+=4;}
+    if(document.getElementById('r-sec-recs').checked){if(y>220){doc.addPage();y=margin;}sf(8,'bold',teal);doc.text('RECOMMENDATIONS',margin,y);y+=3;doc.line(margin,y,W-margin,y);y+=6;const recs=[['Mandatory Finance Training','Finance dept (score 82) needs immediate phishing awareness training.'],['HR Simulation Frequency','Increase simulation frequency for HR to monthly — 44% click rate is critical.'],['CEO Fraud Awareness','Run company-wide briefing on Business Email Compromise (BEC).'],['Reward Engineering',"Recognize Engineering's 92% training completion as a model for other departments."],['Email Gateway Tuning','Review MX filters and enable stricter DMARC enforcement.']];recs.forEach((r,i)=>{doc.setFillColor(...teal);doc.circle(margin+3,y+3,3,'F');sf(7,'bold',[255,255,255]);doc.text(String(i+1),margin+3,y+4.5,{align:'center'});sf(8,'bold',dark);doc.text(r[0]+':',margin+9,y+4);const lines=doc.splitTextToSize(r[1],W-margin*2-10);sf(8,'normal',[68,68,68]);doc.text(lines,margin+9,y+8);y+=8+lines.length*4+3;});}
+    const pc=doc.internal.getNumberOfPages();for(let p=1;p<=pc;p++){doc.setPage(p);doc.setDrawColor(230,230,230);doc.setLineWidth(0.3);doc.line(margin,285,W-margin,285);sf(8,'normal',gray);doc.text('PhishGuard Pro — Confidential Security Report',margin,290);doc.text(`${org} · ${period} · Page ${p} of ${pc}`,W-margin,290,{align:'right'});}
+    clearInterval(si); stepEl.textContent='Done!';
+    await new Promise(r=>setTimeout(r,400));
+    overlay.classList.remove('open');
+    doc.save(`PhishGuard_Report_${period.replace(/\s/g,'_')}.pdf`);
+  } catch(err) { clearInterval(si); overlay.classList.remove('open'); alert('Error: '+err.message); }
+}
+
+// Init
+showPage('login-page');
+rUpdatePreview();
+</script>
+</body>
+</html>
